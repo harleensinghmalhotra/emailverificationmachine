@@ -97,11 +97,11 @@ export const verifySingleEmail = async (email: string): Promise<VerificationResu
 
 /**
  * Bulk verify:
- * For now we do the simplest working approach:
  * - Loop each email
- * - Call the same n8n webhook
+ * - Call the same n8n webhook (/verify-email)
+ * - Collect results
  *
- * This avoids needing /api/bulk endpoint.
+ * This is best for your small VPS.
  */
 export const verifyBulkEmails = async (
   emails: string[],
@@ -119,22 +119,21 @@ export const verifyBulkEmails = async (
       allResults.push(...batchRes);
       if (onProgress) onProgress(allResults.length);
     }
+
     saveToHistory(allResults);
     return allResults;
   }
 
-  // Real Mode (loop single verify)
+  // Real Mode (1 email at a time)
   for (let i = 0; i < emails.length; i++) {
     const email = emails[i];
 
     const res = await verifySingleEmail(email);
     allResults.push(res);
 
-    if (onProgress) {
-      onProgress(allResults.length);
-    }
+    if (onProgress) onProgress(allResults.length);
 
-    // Small delay to avoid hammering Reacher / n8n
+    // Small delay so your VPS + Reacher doesn't get hammered
     await new Promise((r) => setTimeout(r, 150));
   }
 
